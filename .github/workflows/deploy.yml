@@ -7,7 +7,25 @@ on:
   workflow_dispatch: {}
 
 jobs:
+  check:
+    runs-on: ubuntu-latest
+    outputs:
+      has_role: ${{ steps.check.outputs.has_role }}
+    steps:
+      - id: check
+        env:
+          AWS_ROLE: ${{ secrets.AWS_ROLE }}
+        run: |
+          if [ -n "$AWS_ROLE" ]; then
+            echo "has_role=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_role=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::AWS_ROLE secret is not set; skipping deploy (template repo with nothing to deploy)"
+          fi
+
   deploy:
+    needs: check
+    if: needs.check.outputs.has_role == 'true'
     runs-on: ubuntu-latest
     permissions:
       id-token: write
